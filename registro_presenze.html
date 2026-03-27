@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0"/>
+<title>Registro Presenze</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jsQR/1.4.0/jsQR.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  --bg:#f5f4f0;--surface:#ffffff;--surface2:#f0efe9;
+  --text:#1a1a18;--text2:#6b6b65;--text3:#9b9b94;
+  --border:#e2e1d8;--border2:#cccbc0;
+  --green:#2d6a4f;--green-bg:#d8f3dc;
+  --red:#c1121f;--red-bg:#fde8e9;
+  --amber:#b5620a;--amber-bg:#fef3e2;
+  --blue:#1a5c8a;--blue-bg:#e8f4fd;
+  --radius:12px;--radius-sm:8px;
+  --shadow:0 1px 3px rgba(0,0,0,0.06);
+}
+body{font-family:'Georgia',serif;background:var(--bg);color:var(--text);min-height:100vh;}
+.app{max-width:600px;margin:0 auto;padding:0 0 80px;}
+
+/* HEADER */
+.header{padding:20px 16px 12px;border-bottom:1px solid var(--border);}
+.header-title{font-size:22px;font-weight:normal;letter-spacing:-0.5px;}
+.header-sub{font-size:13px;color:var(--text2);margin-top:2px;font-family:monospace;}
+
+/* TABS */
+.tabs{display:flex;background:var(--surface);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:100;}
+.tab{flex:1;padding:12px 4px;font-size:12px;text-align:center;cursor:pointer;border:none;background:none;color:var(--text2);border-bottom:2px solid transparent;font-family:'Georgia',serif;}
+.tab.active{color:var(--text);border-bottom-color:var(--text);}
+
+/* PANELS */
+.panel{display:none;padding:16px;}
+.panel.active{display:block;}
+
+/* CARDS */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px;margin-bottom:12px;box-shadow:var(--shadow);}
+.card-title{font-size:15px;font-weight:normal;margin-bottom:12px;letter-spacing:-0.3px;}
+
+/* FORM */
+label{font-size:12px;color:var(--text2);display:block;margin-bottom:4px;}
+input[type=text],input[type=date],textarea,select{
+  width:100%;padding:10px 12px;font-size:14px;font-family:'Georgia',serif;
+  border:1px solid var(--border);border-radius:var(--radius-sm);
+  background:var(--bg);color:var(--text);outline:none;
+}
+input:focus,textarea:focus{border-color:var(--border2);}
+textarea{resize:vertical;min-height:80px;}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px;}
+.form-group{margin-bottom:10px;}
+
+/* BUTTONS */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  padding:10px 16px;font-size:13px;font-family:'Georgia',serif;
+  border:1px solid var(--border2);border-radius:var(--radius-sm);
+  background:var(--surface);color:var(--text);cursor:pointer;
+  transition:background 0.15s;}
+.btn:hover{background:var(--surface2);}
+.btn:active{transform:scale(0.98);}
+.btn-primary{background:var(--text);color:var(--surface);border-color:var(--text);}
+.btn-primary:hover{opacity:0.85;background:var(--text);}
+.btn-sm{padding:6px 12px;font-size:12px;}
+.btn-full{width:100%;margin-bottom:8px;}
+.btn-green{background:var(--green);color:#fff;border-color:var(--green);}
+.btn-green:hover{opacity:0.85;background:var(--green);}
+.btn-red{background:var(--red);color:#fff;border-color:var(--red);}
+.btn-red:hover{opacity:0.85;background:var(--red);}
+.btn-amber{background:var(--amber);color:#fff;border-color:var(--amber);}
+.btn-amber:hover{opacity:0.85;background:var(--amber);}
+.btn-blue{background:var(--blue);color:#fff;border-color:var(--blue);}
+.btn-blue:hover{opacity:0.85;background:var(--blue);}
+.btn-danger{border-color:var(--red);color:var(--red);}
+
+/* BADGES */
+.badge{display:inline-block;padding:3px 10px;border-radius:99px;font-size:11px;font-family:monospace;}
+.badge-in{background:var(--green-bg);color:var(--green);}
+.badge-out{background:var(--red-bg);color:var(--red);}
+.badge-pausa{background:var(--amber-bg);color:var(--amber);}
+.badge-rientro{background:var(--blue-bg);color:var(--blue);}
+.badge-none{background:var(--surface2);color:var(--text3);}
+
+/* METRICS */
+.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px;}
+.metric{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-sm);padding:12px;text-align:center;}
+.metric-val{font-size:28px;line-height:1;}
+.metric-lbl{font-size:11px;color:var(--text2);margin-top:4px;font-family:monospace;}
+
+/* TABLE */
+.tbl{width:100%;border-collapse:collapse;font-size:13px;}
+.tbl th{text-align:left;padding:8px 10px;color:var(--text2);font-weight:normal;border-bottom:1px solid var(--border);font-size:12px;}
+.tbl td{padding:8px 10px;border-bottom:1px solid var(--border);vertical-align:middle;}
+.tbl tr:last-child td{border-bottom:none;}
+
+/* PARTICIPANT ROW */
+.p-row{padding:10px 0;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px;}
+.p-row:last-child{border-bottom:none;}
+.p-avatar{width:36px;height:36px;border-radius:50%;background:var(--surface2);display:flex;align-items:center;justify-content:center;font-size:13px;color:var(--text2);flex-shrink:0;border:1px solid var(--border);}
+.p-info{flex:1;min-width:0;}
+.p-name{font-size:14px;}
+.p-role{font-size:11px;color:var(--text2);font-family:monospace;}
+.p-id{font-size:10px;color:var(--text3);font-family:monospace;}
+
+/* SCANNER */
+.scan-area{background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;margin-bottom:12px;}
+#video-container{position:relative;width:100%;aspect-ratio:4/3;background:#000;display:none;}
+#video-container.active{display:block;}
+#scanner-video{width:100%;height:100%;object-fit:cover;}
+.scan-overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;}
+.scan-frame{width:55%;aspect-ratio:1;border:2px solid rgba(255,255,255,0.7);border-radius:8px;box-shadow:0 0 0 9999px rgba(0,0,0,0.4);}
+.scan-manual{padding:16px;}
+.scan-input{font-size:16px;letter-spacing:3px;text-align:center;font-family:monospace;background:var(--bg);}
+.action-btns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px;}
+.action-btns-4{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:10px;}
+
+/* QR GRID */
+.qr-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;}
+.qr-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-sm);padding:12px;text-align:center;}
+.qr-name{font-size:12px;font-weight:bold;margin-top:8px;word-break:break-word;}
+.qr-role{font-size:11px;color:var(--text2);}
+.qr-id{font-size:10px;color:var(--text3);font-family:monospace;margin-top:2px;}
+
+/* LOG */
+.log-item{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--border);font-size:13px;}
+.log-item:last-child{border-bottom:none;}
+.log-time{font-family:monospace;font-size:11px;color:var(--text2);min-width:52px;}
+
+/* ALERT */
+.alert{padding:12px 14px;border-radius:var(--radius-sm);font-size:13px;margin-bottom:12px;display:none;}
+.alert.show{display:block;}
+.alert-success{background:var(--green-bg);color:var(--green);border:1px solid #b7e4c7;}
+.alert-error{background:var(--red-bg);color:var(--red);border:1px solid #f5c2c7;}
+
+/* QUICK STATUS */
+.qs-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+.qs-item{padding:10px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--surface);}
+.qs-name{font-size:13px;margin-bottom:4px;}
+
+/* PRINT */
+@media print{
+  .tabs,.header,.no-print{display:none!important;}
+  .panel{display:block!important;}
+  #panel-qr{display:block!important;}
+  .qr-grid{grid-template-columns:repeat(3,1fr);}
+}
+
+@media(max-width:400px){
+  .form-row{grid-template-columns:1fr;}
+  .qr-grid{grid-template-columns:1fr 1fr;}
+  .action-btns-4{grid-template-columns:repeat(2,1fr);}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="header">
+    <div class="header-title">Registro Presenze</div>
+    <div class="header-sub" id="header-sub">— nessun corso impostato —</div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('setup')">&#9881; Setup</button>
+    <button class="tab" onclick="switchTab('scanner')">&#9654; Scanner</button>
+    <button class="tab" onclick="switchTab('qr')">&#9635; QR</button>
+    <button class="tab" onclick="switchTab('registro')">&#9776; Registro</button>
+    <button class="tab" onclick="switchTab('export')">&#8595; Export</button>
+  </div>
+
+  <!-- SETUP -->
+  <div class="panel active" id="panel-setup">
+    <div id="alert-setup" class="alert"></div>
+    <div class="card">
+      <div class="card-title">Evento</div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Nome corso / convegno</label>
+          <input type="text" id="inp-corso" placeholder="es. Corso BLS 2025"/>
+        </div>
+        <div class="form-group">
+          <label>Data</label>
+          <input type="date" id="inp-data"/>
+        </div>
+      </div>
+      <button class="btn btn-primary btn-full" onclick="salvaCorso()">Salva</button>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Aggiungi partecipante</div>
+      <div class="form-row">
+        <div class="form-group" style="margin:0;">
+          <label>Nome e cognome</label>
+          <input type="text" id="inp-nome" placeholder="Mario Rossi"/>
+        </div>
+        <div class="form-group" style="margin:0;">
+          <label>Ruolo (opz.)</label>
+          <input type="text" id="inp-ruolo" placeholder="Medico"/>
+        </div>
+      </div>
+      <button class="btn btn-primary btn-full" style="margin-top:10px;" onclick="addPartecipante()">+ Aggiungi</button>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Importa lista</div>
+      <label>Un nome per riga (Nome Cognome, oppure Nome Cognome | Ruolo)</label>
+      <textarea id="inp-lista" placeholder="Mario Rossi&#10;Giulia Bianchi | Infermiera&#10;Luca Verdi | Medico" style="margin-top:6px;"></textarea>
+      <button class="btn btn-full" style="margin-top:8px;" onclick="importaLista()">Importa</button>
+    </div>
+
+    <div class="card" id="card-lista">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+        <div class="card-title" style="margin:0;">Partecipanti (<span id="count-p">0</span>)</div>
+        <button class="btn btn-sm btn-danger" onclick="if(confirm('Elimina tutti?')){ stato.partecipanti=[]; renderLista(); }">Cancella tutti</button>
+      </div>
+      <div id="lista-p"></div>
+    </div>
+  </div>
+
+  <!-- SCANNER -->
+  <div class="panel" id="panel-scanner">
+    <div id="alert-scan" class="alert"></div>
+
+    <div class="scan-area">
+      <div id="video-container">
+        <video id="scanner-video" playsinline muted autoplay></video>
+        <div class="scan-overlay"><div class="scan-frame"></div></div>
+      </div>
+      <div class="scan-manual">
+        <label style="margin-bottom:6px;">Codice QR (manuale o lettore USB)</label>
+        <input type="text" class="scan-input" id="scan-input" placeholder="Codice..." autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false"/>
+        <div class="action-btns-4" style="margin-top:10px;">
+          <button class="btn btn-green" onclick="processaScan('IN')">Entrata</button>
+          <button class="btn btn-amber" onclick="processaScan('PAUSA')">Pausa</button>
+          <button class="btn btn-blue" onclick="processaScan('RIENTRO')">Rientro</button>
+          <button class="btn btn-red" onclick="processaScan('OUT')">Uscita</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="action-btns no-print">
+      <button class="btn btn-full" id="btn-cam" onclick="toggleCamera()">&#9654; Avvia fotocamera</button>
+      <button class="btn btn-full" id="btn-torch" onclick="toggleTorch()" style="display:none;">&#9728; Torcia</button>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Ultime registrazioni</div>
+      <div id="log-live"><p style="font-size:13px;color:var(--text2);">Nessuna registrazione.</p></div>
+    </div>
+  </div>
+
+  <!-- QR -->
+  <div class="panel" id="panel-qr">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;" class="no-print">
+      <div style="font-size:14px;">QR Code partecipanti</div>
+      <button class="btn btn-sm" onclick="window.print()">&#128438; Stampa</button>
+    </div>
+    <div id="qr-grid" class="qr-grid"></div>
+    <div id="qr-empty" style="text-align:center;color:var(--text2);padding:2rem;font-size:13px;">Aggiungi partecipanti nel Setup</div>
+  </div>
+
+  <!-- REGISTRO -->
+  <div class="panel" id="panel-registro">
+    <div class="metrics">
+      <div class="metric"><div class="metric-val" id="m-presenti">0</div><div class="metric-lbl">Presenti</div></div>
+      <div class="metric"><div class="metric-val" id="m-pausa">0</div><div class="metric-lbl">In pausa</div></div>
+      <div class="metric"><div class="metric-val" id="m-usciti">0</div><div class="metric-lbl">Usciti</div></div>
+    </div>
+    <div style="margin-bottom:10px;">
+      <input type="text" id="cerca" placeholder="Cerca partecipante..." oninput="renderRegistro()"/>
+    </div>
+    <div id="registro-list"></div>
+  </div>
+
+  <!-- EXPORT -->
+  <div class="panel" id="panel-export">
+    <div id="alert-export" class="alert"></div>
+    <div class="card">
+      <div class="card-title">Esporta</div>
+      <button class="btn btn-full" onclick="exportCSV()">&#8595; Scarica CSV (Excel)</button>
+      <button class="btn btn-full" onclick="exportJSON()">&#8595; Scarica JSON</button>
+      <button class="btn btn-full" onclick="copiaRiepilogo()">&#9776; Copia riepilogo testo</button>
+    </div>
+    <div class="card">
+      <div class="card-title">Anteprima</div>
+      <pre id="preview-exp" style="font-size:11px;color:var(--text2);white-space:pre-wrap;overflow-x:auto;font-family:monospace;line-height:1.6;"></pre>
+    </div>
+  </div>
+</div>
+
+<script>
+const stato = { corso:'', data:'', partecipanti:[], eventi:[] };
+let cameraStream = null, torcia = false, scanning = false, scanCanvas = null, scanCtx = null, scanInterval = null;
+
+function genId(){ return Math.random().toString(36).substr(2,8).toUpperCase(); }
+function nowStr(){ return new Date().toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit',second:'2-digit'}); }
+function nowMs(){ return Date.now(); }
+function initials(n){ return n.split(' ').map(w=>w[0]).slice(0,2).join('').toUpperCase(); }
+
+// --- TAB ---
+function switchTab(name){
+  document.querySelectorAll('.tab').forEach((t,i)=>t.classList.toggle('active',['setup','scanner','qr','registro','export'][i]===name));
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.getElementById('panel-'+name).classList.add('active');
+  if(name==='qr') renderQR();
+  if(name==='registro') renderRegistro();
+  if(name==='export') renderExport();
+  if(name==='scanner') setTimeout(()=>document.getElementById('scan-input').focus(),100);
+  if(name!=='scanner') stopCamera();
+}
+
+// --- SETUP ---
+function salvaCorso(){
+  stato.corso = document.getElementById('inp-corso').value.trim();
+  stato.data = document.getElementById('inp-data').value;
+  document.getElementById('header-sub').textContent = stato.corso + (stato.data?' — '+stato.data:'') || '— nessun corso —';
+  showAlert('setup','Impostazioni salvate','success');
+}
+
+function addPartecipante(){
+  const nome = document.getElementById('inp-nome').value.trim();
+  const ruolo = document.getElementById('inp-ruolo').value.trim();
+  if(!nome) return;
+  stato.partecipanti.push({id:genId(), nome, ruolo});
+  document.getElementById('inp-nome').value='';
+  document.getElementById('inp-ruolo').value='';
+  renderLista();
+}
+
+function importaLista(){
+  const txt = document.getElementById('inp-lista').value.trim();
+  if(!txt) return;
+  txt.split('\n').forEach(r=>{
+    const parts = r.split('|');
+    const nome = parts[0].trim();
+    const ruolo = (parts[1]||'').trim();
+    if(nome) stato.partecipanti.push({id:genId(), nome, ruolo});
+  });
+  document.getElementById('inp-lista').value='';
+  renderLista();
+}
+
+function rimuovi(id){
+  stato.partecipanti = stato.partecipanti.filter(p=>p.id!==id);
+  renderLista();
+}
+
+function renderLista(){
+  const el = document.getElementById('lista-p');
+  document.getElementById('count-p').textContent = stato.partecipanti.length;
+  if(!stato.partecipanti.length){ el.innerHTML='<p style="font-size:13px;color:var(--text2);">Nessun partecipante.</p>'; return; }
+  el.innerHTML = stato.partecipanti.map(p=>`
+    <div class="p-row">
+      <div class="p-avatar">${initials(p.nome)}</div>
+      <div class="p-info">
+        <div class="p-name">${p.nome}</div>
+        ${p.ruolo?`<div class="p-role">${p.ruolo}</div>`:''}
+        <div class="p-id">${p.id}</div>
+      </div>
+      <button class="btn btn-sm btn-danger" onclick="rimuovi('${p.id}')">&#10005;</button>
+    </div>`).join('');
+}
+
+// --- CAMERA ---
+async function toggleCamera(){
+  if(cameraStream){ stopCamera(); return; }
+  const btn = document.getElementById('btn-cam');
+  btn.textContent = 'Avvio...';
+  try{
+    const constraints = {video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}}};
+    cameraStream = await navigator.mediaDevices.getUserMedia(constraints);
+    const video = document.getElementById('scanner-video');
+    video.srcObject = cameraStream;
+    await video.play();
+    document.getElementById('video-container').classList.add('active');
+    btn.textContent = '■ Ferma fotocamera';
+    // torch support
+    const track = cameraStream.getVideoTracks()[0];
+    const caps = track.getCapabilities ? track.getCapabilities() : {};
+    if(caps.torch) document.getElementById('btn-torch').style.display='';
+    // start scan loop
+    scanCanvas = document.createElement('canvas');
+    scanCtx = scanCanvas.getContext('2d',{willReadFrequently:true});
+    scanning = true;
+    requestAnimationFrame(scanFrame);
+  } catch(e){
+    showScanAlert('Fotocamera non disponibile: '+e.message,'error');
+    btn.textContent = '▶ Avvia fotocamera';
+    cameraStream=null;
+  }
+}
+
+function stopCamera(){
+  scanning = false;
+  if(cameraStream){ cameraStream.getTracks().forEach(t=>t.stop()); cameraStream=null; }
+  document.getElementById('video-container').classList.remove('active');
+  document.getElementById('btn-cam').textContent = '▶ Avvia fotocamera';
+  document.getElementById('btn-torch').style.display='none';
+  torcia = false;
+}
+
+async function toggleTorch(){
+  if(!cameraStream) return;
+  const track = cameraStream.getVideoTracks()[0];
+  torcia = !torcia;
+  try{ await track.applyConstraints({advanced:[{torch:torcia}]}); } catch(e){}
+  document.getElementById('btn-torch').textContent = torcia ? '☼ Torcia ON' : '☼ Torcia';
+}
+
+let lastScanTs = 0;
+function scanFrame(){
+  if(!scanning) return;
+  const video = document.getElementById('scanner-video');
+  if(video.readyState === video.HAVE_ENOUGH_DATA){
+    scanCanvas.width = video.videoWidth;
+    scanCanvas.height = video.videoHeight;
+    scanCtx.drawImage(video,0,0);
+    const imageData = scanCtx.getImageData(0,0,scanCanvas.width,scanCanvas.height);
+    const code = jsQR(imageData.data,imageData.width,imageData.height,{inversionAttempts:'dontInvert'});
+    if(code && code.data && Date.now()-lastScanTs > 2000){
+      lastScanTs = Date.now();
+      document.getElementById('scan-input').value = code.data;
+      processaScan('IN');
+      // vibrate if supported
+      if(navigator.vibrate) navigator.vibrate(100);
+    }
+  }
+  requestAnimationFrame(scanFrame);
+}
+
+// --- SCAN ---
+function processaScan(tipo){
+  const input = document.getElementById('scan-input');
+  const codice = input.value.trim().toUpperCase();
+  if(!codice) return;
+  const p = stato.partecipanti.find(x=>x.id===codice);
+  if(!p){ showScanAlert('Codice non trovato: '+codice,'error'); input.value=''; input.focus(); return; }
+  const ev = {id:p.id, nome:p.nome, tipo, orario:nowStr(), ts:nowMs()};
+  stato.eventi.push(ev);
+  showScanAlert(tipo+' — '+p.nome+' — '+ev.orario,'success');
+  input.value=''; input.focus();
+  renderLog();
+}
+
+document.addEventListener('DOMContentLoaded',()=>{
+  document.getElementById('inp-data').value = new Date().toISOString().split('T')[0];
+  document.getElementById('scan-input').addEventListener('keydown',e=>{ if(e.key==='Enter') processaScan('IN'); });
+});
+
+function showScanAlert(msg,tipo){
+  const el = document.getElementById('alert-scan');
+  el.className = 'alert alert-'+tipo+' show';
+  el.textContent = msg;
+  clearTimeout(el._t);
+  el._t = setTimeout(()=>el.classList.remove('show'),3000);
+}
+
+function showAlert(id,msg,tipo){
+  const el = document.getElementById('alert-'+id);
+  el.className='alert alert-'+tipo+' show';
+  el.textContent=msg;
+  clearTimeout(el._t);
+  el._t=setTimeout(()=>el.classList.remove('show'),2500);
+}
+
+// --- LOG ---
+function renderLog(){
+  const el = document.getElementById('log-live');
+  const ultimi = [...stato.eventi].reverse().slice(0,10);
+  if(!ultimi.length){ el.innerHTML='<p style="font-size:13px;color:var(--text2);">Nessuna registrazione.</p>'; return; }
+  el.innerHTML = ultimi.map(e=>`
+    <div class="log-item">
+      <span class="log-time">${e.orario}</span>
+      <span class="badge badge-${e.tipo==='IN'?'in':e.tipo==='OUT'?'out':e.tipo==='PAUSA'?'pausa':'rientro'}">${e.tipo}</span>
+      <span>${e.nome}</span>
+    </div>`).join('');
+}
+
+// --- QR ---
+function renderQR(){
+  const grid = document.getElementById('qr-grid');
+  const empty = document.getElementById('qr-empty');
+  grid.innerHTML='';
+  if(!stato.partecipanti.length){ empty.style.display='block'; return; }
+  empty.style.display='none';
+  stato.partecipanti.forEach(p=>{
+    const div = document.createElement('div');
+    div.className='qr-card';
+    const qDiv = document.createElement('div');
+    qDiv.id='qr-'+p.id;
+    div.appendChild(qDiv);
+    const nm = document.createElement('div'); nm.className='qr-name'; nm.textContent=p.nome; div.appendChild(nm);
+    if(p.ruolo){ const rl=document.createElement('div'); rl.className='qr-role'; rl.textContent=p.ruolo; div.appendChild(rl); }
+    const id=document.createElement('div'); id.className='qr-id'; id.textContent=p.id; div.appendChild(id);
+    grid.appendChild(div);
+    try{ new QRCode(document.getElementById('qr-'+p.id),{text:p.id,width:120,height:120,correctLevel:QRCode.CorrectLevel.M}); } catch(e){}
+  });
+}
+
+// --- STATO ---
+function getStato(id){
+  const evs = stato.eventi.filter(e=>e.id===id);
+  return evs.length ? evs[evs.length-1].tipo : 'none';
+}
+
+function getDurata(id){
+  const evs = stato.eventi.filter(e=>e.id===id);
+  let totalMs=0, inizio=null, pause=0, primaEntrata=null, ultimaUscita=null;
+  evs.forEach(e=>{
+    if((e.tipo==='IN'||e.tipo==='RIENTRO') && !inizio){ inizio=e.ts; if(!primaEntrata) primaEntrata=e.orario; }
+    if(e.tipo==='IN' && inizio && e.ts!==inizio){ inizio=e.ts; }
+    if(e.tipo==='PAUSA' && inizio){ totalMs+=e.ts-inizio; inizio=null; pause++; }
+    if(e.tipo==='RIENTRO' && !inizio){ inizio=e.ts; }
+    if(e.tipo==='OUT' && inizio){ totalMs+=e.ts-inizio; inizio=null; ultimaUscita=e.orario; }
+    if(e.tipo==='OUT') ultimaUscita=e.orario;
+  });
+  if(inizio) totalMs+=Date.now()-inizio;
+  const min=Math.floor(totalMs/60000);
+  const h=Math.floor(min/60), m=min%60;
+  return { durata:totalMs>0?(h>0?h+'h ':'')+m+'min':'—', entrata:primaEntrata||'—', uscita:ultimaUscita||'—', pause };
+}
+
+// --- REGISTRO ---
+function renderRegistro(){
+  const cerca=(document.getElementById('cerca')||{value:''}).value.toLowerCase();
+  let presenti=0,pausa=0,usciti=0;
+  stato.partecipanti.forEach(p=>{ const s=getStato(p.id); if(s==='IN'||s==='RIENTRO') presenti++; else if(s==='PAUSA') pausa++; else if(s==='OUT') usciti++; });
+  document.getElementById('m-presenti').textContent=presenti;
+  document.getElementById('m-pausa').textContent=pausa;
+  document.getElementById('m-usciti').textContent=usciti;
+  const lista=stato.partecipanti.filter(p=>p.nome.toLowerCase().includes(cerca));
+  const el=document.getElementById('registro-list');
+  if(!lista.length){ el.innerHTML='<p style="font-size:13px;color:var(--text2);">Nessun risultato.</p>'; return; }
+  el.innerHTML=lista.map(p=>{
+    const s=getStato(p.id);
+    const {durata,entrata,uscita,pause}=getDurata(p.id);
+    const bc=s==='IN'?'badge-in':s==='OUT'?'badge-out':s==='PAUSA'?'badge-pausa':s==='RIENTRO'?'badge-rientro':'badge-none';
+    const bl=s==='IN'?'Presente':s==='OUT'?'Uscito':s==='PAUSA'?'Pausa':s==='RIENTRO'?'Rientrato':'Non arrivato';
+    return `<div class="card" style="margin-bottom:8px;padding:12px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <div>
+          <div style="font-size:14px;">${p.nome}</div>
+          ${p.ruolo?`<div style="font-size:11px;color:var(--text2);font-family:monospace;">${p.ruolo}</div>`:''}
+        </div>
+        <span class="badge ${bc}">${bl}</span>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;font-size:12px;color:var(--text2);margin-bottom:10px;font-family:monospace;">
+        <div>&#8594; ${entrata}</div>
+        <div>&#8592; ${uscita}</div>
+        <div>&#9679; ${durata} | P:${pause}</div>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:5px;">
+        <button class="btn btn-sm btn-green" onclick="regManuale('${p.id}','IN')">In</button>
+        <button class="btn btn-sm btn-amber" onclick="regManuale('${p.id}','PAUSA')">Pausa</button>
+        <button class="btn btn-sm btn-blue" onclick="regManuale('${p.id}','RIENTRO')">Rientro</button>
+        <button class="btn btn-sm btn-red" onclick="regManuale('${p.id}','OUT')">Out</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function regManuale(id,tipo){
+  const p=stato.partecipanti.find(x=>x.id===id);
+  if(!p) return;
+  stato.eventi.push({id,nome:p.nome,tipo,orario:nowStr(),ts:nowMs()});
+  renderRegistro();
+  renderLog();
+}
+
+// --- EXPORT ---
+function renderExport(){
+  const righe=stato.partecipanti.map(p=>{
+    const {durata,entrata,uscita,pause}=getDurata(p.id);
+    return `${p.nome.padEnd(24)} ${getStato(p.id).padEnd(8)} IN:${entrata} OUT:${uscita} ${durata} P:${pause}`;
+  });
+  document.getElementById('preview-exp').textContent=[stato.corso+' — '+stato.data,'='.repeat(50),''].concat(righe).join('\n');
+}
+
+function exportCSV(){
+  const rows=[['Nome','Ruolo','Stato','Entrata','Uscita','Durata','Pause','ID']];
+  stato.partecipanti.forEach(p=>{ const {durata,entrata,uscita,pause}=getDurata(p.id); rows.push([p.nome,p.ruolo,getStato(p.id),entrata,uscita,durata,pause,p.id]); });
+  const csv=rows.map(r=>r.map(c=>'"'+String(c||'').replace(/"/g,'""')+'"').join(',')).join('\n');
+  download('presenze_'+(stato.corso||'corso').replace(/\s+/g,'_')+'.csv','\ufeff'+csv,'text/csv');
+}
+
+function exportJSON(){
+  const data={corso:stato.corso,data:stato.data,esportato:nowStr(),
+    partecipanti:stato.partecipanti.map(p=>({...p,stato:getStato(p.id),...getDurata(p.id),eventi:stato.eventi.filter(e=>e.id===p.id)}))};
+  download('presenze_'+(stato.corso||'corso').replace(/\s+/g,'_')+'.json',JSON.stringify(data,null,2),'application/json');
+}
+
+function copiaRiepilogo(){
+  const txt=document.getElementById('preview-exp').textContent;
+  navigator.clipboard.writeText(txt).then(()=>showAlert('export','Copiato!','success')).catch(()=>{});
+}
+
+function download(nome,contenuto,tipo){
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([contenuto],{type:tipo}));
+  a.download=nome; a.click();
+}
+</script>
+</body>
+</html>
